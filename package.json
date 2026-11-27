@@ -23,7 +23,10 @@
     "cordis.patch.yml",
     "locale/*.json",
     "docs",
-    "icon.svg"
+    "screenshots",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
   ],
   "dependencies": {
     "ws": "^8.23.0"
