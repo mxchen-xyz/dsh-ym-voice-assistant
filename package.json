@@ -1,7 +1,6 @@
 {
-  "name": "@local/dsh-voice-assistant",
+  "name": "dsh-ym-voice-assistant",
   "version": "0.4.16",
-  "private": true,
   "type": "module",
   "description": "DSH 双工语音助手：右侧栏语音通话面板 + 阿里云百炼 Qwen-Omni 实时语音 + 场景/系统提示词 + 面试模拟",
   "license": "MIT",
