@@ -14,7 +14,7 @@
  * 工程结构与开发约定见 README.md。
  */
 window.__ModuleLoader__.load({
-  id: '@local/dsh-voice-assistant',
+  id: 'dsh-ym-voice-assistant',
   factory(require) {
     const React = require('react')
     const h = React.createElement
@@ -26,7 +26,7 @@ window.__ModuleLoader__.load({
     const WS_PATH = '/voice-assistant/ws'
     /** 右栏 tab 的 kind 与实现 id。 */
     const TAB_KIND = 'voice-call'
-    const TAB_ID = '@local/dsh-voice-assistant'
+    const TAB_ID = 'dsh-ym-voice-assistant'
     /** 设置左侧菜单项 id。 */
     const SECTION_ID = 'voice-assistant'
     /** 样式元素 id。 */
