@@ -1,0 +1,3 @@
+- insert:
+    - id: dsh-voice-assistant
+      name: '@local/dsh-voice-assistant'

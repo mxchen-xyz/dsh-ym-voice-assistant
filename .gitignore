@@ -1,0 +1,19 @@
+# dependencies
+node_modules/
+
+# logs / local artifacts
+*.log
+debug.log
+语音通话记录-*.md
+面试报告-*.md
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# env / secrets
+.env
+.env.*
+*.local

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Youmeng Voice Assistant",
+    "description": "A right-sidebar voice-call panel backed by Alibaba Bailian Qwen-Omni realtime duplex voice; configure scenarios, system prompts and end-of-call handling, with interview simulation (reads resume/JD, produces scored report) and question mirroring to the main session.",
+    "detail": "docs/DETAIL.md"
+  }
+}
