@@ -133,6 +133,10 @@ export function openRealtimeSession(cfg, scenario, handlers) {
   let ready = false
   // 当前正在累积的工具调用（arguments 分片到达）
   let pendingCall = { callId: '', name: '', arguments: '' }
+  // 当前仍“有效、等待回灌结果”的工具调用 id 集合。
+  // 一旦出现新的 response（用户又说话/新一轮回复），之前的即作废，
+  // 避免把慢工具的结果贴到已失效的 function_call 上（服务端会报 rejected function_call_output）。
+  const validCallIds = new Set()
 
   ws.addEventListener('open', () => {
     // 建连后先下发会话配置（instructions / voice / VAD）
@@ -157,6 +161,10 @@ export function openRealtimeSession(cfg, scenario, handlers) {
       case 'session.updated':
         ready = true
         handlers.onSessionReady?.()
+        break
+      // 新一轮模型回复开始：之前仍在等待回灌的工具调用即作废
+      case 'response.created':
+        validCallIds.clear()
         break
       case 'input_audio_buffer.speech_started':
         handlers.onUserSpeechStart?.()
@@ -197,12 +205,19 @@ export function openRealtimeSession(cfg, scenario, handlers) {
         const argsText = msg.arguments || pendingCall.arguments || '{}'
         // 重置累积
         pendingCall = { callId: '', name: '', arguments: '' }
-        if (name && callId) handlers.onFunctionCall?.(name, argsText, callId)
+        if (name && callId) {
+          validCallIds.add(callId) // 登记为“等待回灌结果”的有效调用
+          handlers.onFunctionCall?.(name, argsText, callId)
+        }
         break
       }
-      case 'error':
-        handlers.onError?.(msg.error?.message || 'realtime error')
+      case 'error': {
+        const m = String(msg.error?.message || 'realtime error')
+        // “rejected function_call_output”属于慢工具结果贴到已失效调用上的竞态；
+        // 已由 sendFunctionResult 的降级逻辑规避，这里只透传、不当作致命错误处理。
+        handlers.onError?.(m)
         break
+      }
       default:
         break
     }
@@ -243,17 +258,33 @@ export function openRealtimeSession(cfg, scenario, handlers) {
      */
     sendFunctionResult(callId, output) {
       if (ws.readyState !== 1) return
-      ws.send(
-        JSON.stringify({
-          type: 'conversation.item.create',
-          item: {
-            type: 'function_call_output',
-            call_id: callId,
-            output: String(output == null ? '' : output),
-          },
-        }),
-      )
-      ws.send(JSON.stringify({ type: 'response.create' }))
+      const out = String(output == null ? '' : output)
+      if (validCallIds.has(callId)) {
+        // 该调用仍有效：标准 function_call_output 回灌，然后触发续答
+        ws.send(
+          JSON.stringify({
+            type: 'conversation.item.create',
+            item: { type: 'function_call_output', call_id: callId, output: out },
+          }),
+        )
+        validCallIds.delete(callId)
+        ws.send(JSON.stringify({ type: 'response.create' }))
+      } else {
+        // 该调用已失效（新一轮已开始/已超时/已被拒）：不要再贴 function_call_output，
+        // 否则服务端报 "Cannot create response after rejected function_call_output"。
+        // 退化为把结果作为一条普通 assistant 消息注入，模型仍可据此续答。
+        ws.send(
+          JSON.stringify({
+            type: 'conversation.item.create',
+            item: {
+              type: 'message',
+              role: 'assistant',
+              content: [{ type: 'text', text: out }],
+            },
+          }),
+        )
+        ws.send(JSON.stringify({ type: 'response.create' }))
+      }
     },
     /**
      * 把“用户问题 + 会话查询结果”作为一条用户消息注入，并触发语音模型据此作答。
